@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import {
   cleanCsvDateField,
   cleanCsvField,
@@ -7,10 +6,18 @@ import {
 } from "../utils.js";
 import { InvalidCsvFormatError } from "../errors.js";
 import type { OrderFutureRow } from "../types.js";
+import {
+  getOrderFutureRowPositionSide,
+  getOrderFutureRowStatus,
+  getOrderFutureRowType,
+} from "../validation/order-future-history.js";
+import { readFile } from "node:fs/promises";
 
-export function readOrderFutureHistoryFile(filePath: string): OrderFutureRow[] {
+export async function readOrderFutureHistoryFile(
+  filePath: string
+): Promise<OrderFutureRow[]> {
   const resolvedPath = validateFilePath(filePath);
-  const content = readFileSync(resolvedPath, "utf-8");
+  const content = await readFile(resolvedPath, "utf-8");
   const lines = content
     .split("\n")
     .slice(1)
@@ -51,16 +58,16 @@ export function readOrderFutureHistoryFile(filePath: string): OrderFutureRow[] {
       time: cleanCsvDateField(time),
       orderNo: cleanCsvField(orderNo),
       symbol: cleanCsvField(symbol),
-      type: cleanCsvField(type),
+      type: getOrderFutureRowType(type),
       side: cleanCsvField(side),
-      positionSide: cleanCsvField(positionSide),
+      positionSide: getOrderFutureRowPositionSide(positionSide),
       price: cleanCsvField(price),
       averagePrice: cleanCsvField(averagePrice),
       amount: cleanCsvField(amount),
       executedAmount: cleanCsvField(executedAmount),
       executedQuoteAmount: cleanCsvField(executedQuoteAmount),
       stopPrice: cleanCsvField(stopPrice),
-      status: cleanCsvField(status),
+      status: getOrderFutureRowStatus(status),
       clientOrderId: cleanCsvField(clientOrderId),
       timeInForce: cleanCsvField(timeInForce),
       activatePrice: cleanCsvField(activatePrice),

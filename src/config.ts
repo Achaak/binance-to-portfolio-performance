@@ -3,6 +3,8 @@ export interface Config {
   csvOrderFutureHistoryDir: string;
   csvDepositFiatHistoryDir: string;
   csvBuyCryptoHistoryDir: string;
+  csvConvertHistoryDir: string;
+  csvDefaultFilePath: string;
   outputFile: string;
   csvHeader: string[];
   supportedFileExtensions: string[];
@@ -16,6 +18,8 @@ export const config: Config = {
   csvOrderFutureHistoryDir: "./csv/order-future-history",
   csvDepositFiatHistoryDir: "./csv/deposit-fiat-history",
   csvBuyCryptoHistoryDir: "./csv/buy-crypto-history",
+  csvConvertHistoryDir: "./csv/convert-history",
+  csvDefaultFilePath: "./csv/default.csv",
   outputFile: "./result.csv",
   csvHeader: [
     "Date",

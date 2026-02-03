@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import {
   cleanCsvDateField,
   cleanCsvField,
@@ -8,10 +7,13 @@ import {
 import { InvalidCsvFormatError } from "../errors.js";
 import type { BuyCryptoRow } from "../types.js";
 import { getBuyCryptoRowStatus } from "../validation/buy-crypto-history.js";
+import { readFile } from "node:fs/promises";
 
-export function readBuyCryptoHistoryFile(filePath: string): BuyCryptoRow[] {
+export async function readBuyCryptoHistoryFile(
+  filePath: string
+): Promise<BuyCryptoRow[]> {
   const resolvedPath = validateFilePath(filePath);
-  const content = readFileSync(resolvedPath, "utf-8");
+  const content = await readFile(resolvedPath, "utf-8");
   const lines = content
     .split("\n")
     .slice(1)

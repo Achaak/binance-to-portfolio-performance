@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import {
   cleanCsvDateField,
   cleanCsvField,
@@ -8,10 +7,13 @@ import {
 import { InvalidCsvFormatError } from "../errors.js";
 import { getDepositFiatRowStatus } from "../validation/deposit-fiat-history.js";
 import type { DepositFiatRow } from "../types.js";
+import { readFile } from "node:fs/promises";
 
-export function readDepositFiatHistoryFile(filePath: string): DepositFiatRow[] {
+export async function readDepositFiatHistoryFile(
+  filePath: string
+): Promise<DepositFiatRow[]> {
   const resolvedPath = validateFilePath(filePath);
-  const content = readFileSync(resolvedPath, "utf-8");
+  const content = await readFile(resolvedPath, "utf-8");
   const lines = content
     .split("\n")
     .slice(1)

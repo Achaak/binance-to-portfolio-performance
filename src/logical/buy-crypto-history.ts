@@ -6,7 +6,9 @@ import { appendCsvRows } from "../csv/result.js";
 import type { CsvRow, BuyCryptoRow } from "../types.js";
 import { readBuyCryptoHistoryFile } from "../csv/buy-crypto-history.js";
 
-async function convertBuyCryptoRowToCsvRow(row: BuyCryptoRow): Promise<CsvRow> {
+async function transformBuyCryptoRowToCsvRow(
+  row: BuyCryptoRow
+): Promise<CsvRow> {
   return {
     date: row.date,
     type: "Dépôt",
@@ -31,11 +33,11 @@ async function convertBuyCryptoRowToCsvRow(row: BuyCryptoRow): Promise<CsvRow> {
 async function readAndAppendBuyCryptoHistoryFile(
   filePath: string
 ): Promise<void> {
-  const orderRows = readBuyCryptoHistoryFile(filePath);
+  const orderRows = await readBuyCryptoHistoryFile(filePath);
   const csvRows = await Promise.all(
     orderRows
       .filter((row) => row.status === "Successful")
-      .map(convertBuyCryptoRowToCsvRow)
+      .map(transformBuyCryptoRowToCsvRow)
   );
 
   appendCsvRows(csvRows);

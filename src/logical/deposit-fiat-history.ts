@@ -6,7 +6,7 @@ import type { CsvRow, DepositFiatRow } from "../types.js";
 import { readDepositFiatHistoryFile } from "../csv/deposit-fiat-history.js";
 import { appendCsvRows } from "../csv/result.js";
 
-async function convertDepositFiatRowToCsvRow(
+async function transformDepositFiatRowToCsvRow(
   row: DepositFiatRow
 ): Promise<CsvRow> {
   return {
@@ -33,11 +33,11 @@ async function convertDepositFiatRowToCsvRow(
 async function readAndAppendDepositFiatHistoryFile(
   filePath: string
 ): Promise<void> {
-  const orderRows = readDepositFiatHistoryFile(filePath);
+  const orderRows = await readDepositFiatHistoryFile(filePath);
   const csvRows = await Promise.all(
     orderRows
       .filter((row) => row.status === "Successful")
-      .map(convertDepositFiatRowToCsvRow)
+      .map(transformDepositFiatRowToCsvRow)
   );
 
   appendCsvRows(csvRows);

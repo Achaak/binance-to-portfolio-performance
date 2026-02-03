@@ -1,4 +1,9 @@
-export type CsvRowType = "Achat" | "Vente" | "Dépôt";
+export type CsvRowType =
+  | "Achat"
+  | "Vente"
+  | "Dépôt"
+  | "Distribution (Entrante)"
+  | "Distribution (Sortante)";
 export interface CsvRow {
   date: Date;
   type: CsvRowType;
@@ -62,21 +67,24 @@ export interface BuyCryptoRow {
   transactionId: string;
 }
 
+export type OrderFutureRowStatus = "FILLED" | "CANCELED" | "EXPIRED";
+export type OrderFutureRowPositionSide = "BOTH" | "LONG";
+export type OrderFutureRowType = "LIMIT" | "MARKET" | "STOP_MARKET" | "STOP";
 export interface OrderFutureRow {
   uid: string;
   time: Date;
   orderNo: string;
   symbol: string;
-  type: string;
+  type: OrderFutureRowType;
   side: string;
-  positionSide: string;
+  positionSide: OrderFutureRowPositionSide;
   price: string;
   averagePrice: string;
   amount: string;
   executedAmount: string;
   executedQuoteAmount: string;
   stopPrice: string;
-  status: string;
+  status: OrderFutureRowStatus;
   clientOrderId: string;
   timeInForce: string;
   activatePrice: string;
@@ -84,4 +92,19 @@ export interface OrderFutureRow {
   workingType: string;
   priceProtect: string;
   updateTime: Date;
+}
+
+export type ConvertRowType = "Instant";
+export type ConvertRowStatus = "Successful";
+export interface ConvertRow {
+  date: Date;
+  wallet: string;
+  pair: string;
+  type: ConvertRowType;
+  sell: string;
+  buy: string;
+  price: string;
+  inversePrice: string;
+  dateUpdated: Date;
+  status: ConvertRowStatus;
 }

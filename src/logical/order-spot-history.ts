@@ -9,7 +9,7 @@ import { readOrderSpotHistoryFile } from "../csv/order-spot-history.js";
 import { appendCsvRows } from "../csv/result.js";
 import { getCryptoPrice } from "../crypto/price.js";
 
-async function convertOrderSpotRowToCsvRow(
+async function transformOrderSpotRowToCsvRow(
   row: OrderSpotRow
 ): Promise<CsvRow[]> {
   const assets: {
@@ -83,6 +83,54 @@ async function convertOrderSpotRowToCsvRow(
         note: `Order No: ${row.orderNo}`,
       },
     ];
+  } else if (usdAssets.includes(assets.to)) {
+    const securityName = await getAssetName(assets.from);
+    const valueInEur = Number.parseFloat(row.orderAmount) * exchangeRate * -1;
+    const amount = Number.parseFloat(row.tradingTotal);
+
+    return [
+      {
+        date: row.time,
+        type,
+        value: valueInEur.toString().replace(".", ","),
+        currency: "EUR",
+        grossAmount: "",
+        grossAmountInCurrency: "USD",
+        exchangeRate: exchangeRate.toString().replace(".", ","),
+        fees: "0",
+        taxes: "0",
+        shares: amount.toString().replace(".", ","),
+        isin: "",
+        wkn: "",
+        symbol: assets.from,
+        securityName: securityName[0] ?? assets.from,
+        note: `Order No: ${row.orderNo}`,
+      },
+    ];
+  } else if (eurAssets.includes(assets.to)) {
+    const securityName = await getAssetName(assets.from);
+    const valueInEur = Number.parseFloat(row.orderAmount) * -1;
+    const amount = Number.parseFloat(row.tradingTotal);
+
+    return [
+      {
+        date: row.time,
+        type,
+        value: valueInEur.toString().replace(".", ","),
+        currency: "EUR",
+        grossAmount: "",
+        grossAmountInCurrency: "USD",
+        exchangeRate: exchangeRate.toString().replace(".", ","),
+        fees: "0",
+        taxes: "0",
+        shares: amount.toString().replace(".", ","),
+        isin: "",
+        wkn: "",
+        symbol: assets.from,
+        securityName: securityName[0] ?? assets.from,
+        note: `Order No: ${row.orderNo}`,
+      },
+    ];
   } else {
     const securityNameFrom = await getAssetName(assets.from);
     const securityNameTo = await getAssetName(assets.to);
@@ -100,7 +148,6 @@ async function convertOrderSpotRowToCsvRow(
       fromPriceTotal * exchangeRate * (type === "Achat" ? 1 : -1);
     const toValueInEur =
       toPriceTotal * exchangeRate * (type === "Achat" ? 1 : -1);
-    const rows: CsvRow[] = [];
 
     // Sale of the "from" currency
     return [
@@ -147,11 +194,11 @@ async function convertOrderSpotRowToCsvRow(
 async function readAndAppendOrderSpotHistoryFile(
   filePath: string
 ): Promise<void> {
-  const orderRows = readOrderSpotHistoryFile(filePath);
+  const orderRows = await readOrderSpotHistoryFile(filePath);
   const csvRows = await Promise.all(
     orderRows
       .filter((row) => row.status === "FILLED")
-      .map(convertOrderSpotRowToCsvRow)
+      .map(transformOrderSpotRowToCsvRow)
   ).then((arrays) => arrays.flat());
 
   appendCsvRows(csvRows);

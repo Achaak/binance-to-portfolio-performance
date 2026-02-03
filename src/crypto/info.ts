@@ -1,5 +1,5 @@
-import { readFileSync, existsSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 type Coin = {
@@ -19,7 +19,7 @@ const ONE_DAY = 24 * 60 * 60 * 1000;
 let memoryCache: Coin[] | null = null;
 
 export async function getAssetName(symbol: string) {
-  const cache: CacheData = JSON.parse(readFileSync(CACHE_FILE, "utf8"));
+  const cache: CacheData = JSON.parse(await readFile(CACHE_FILE, "utf8"));
 
   return cache.coins
     .filter((c) => c.symbol.toLowerCase() === symbol.toLowerCase())
@@ -29,7 +29,7 @@ export async function getAssetName(symbol: string) {
 export async function cacheCoins() {
   if (existsSync(CACHE_FILE)) {
     console.log("Using cached coin data");
-    const cache: CacheData = JSON.parse(readFileSync(CACHE_FILE, "utf8"));
+    const cache: CacheData = JSON.parse(await readFile(CACHE_FILE, "utf8"));
     if (Date.now() - cache.timestamp < ONE_DAY) {
       memoryCache = cache.coins;
     } else {

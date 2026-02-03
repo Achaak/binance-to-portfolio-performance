@@ -1,4 +1,5 @@
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { writeFileSync, existsSync } from "node:fs";
+import { readFile, writeFile } from "node:fs/promises";
 import { sanitizeForLog, escapeCsvField } from "../utils.js";
 import { config } from "../config.js";
 import type { CsvRow } from "../types.js";
@@ -16,17 +17,17 @@ function formatDate(date: Date): string {
   );
 }
 
-export function generateCsvHeader(): void {
+export async function generateCsvHeader(): Promise<void> {
   const header = config.csvHeader.join(",");
-  writeFileSync(config.outputFile, header + "\n");
+  await writeFile(config.outputFile, header + "\n");
   console.log(`Created empty CSV file ${config.outputFile}`);
 }
 
-export function appendCsvRows(rows: CsvRow[]) {
+export async function appendCsvRows(rows: CsvRow[]) {
   try {
     let existingContent = "";
     if (existsSync(config.outputFile)) {
-      existingContent = readFileSync(config.outputFile, "utf-8");
+      existingContent = await readFile(config.outputFile, "utf-8");
     }
 
     const csvRows = rows.map((row) => {

@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import {
   cleanCsvDateField,
   cleanCsvField,
@@ -12,10 +11,13 @@ import {
   getOrderSpotRowStatus,
 } from "../validation/order-spot-history.js";
 import type { OrderSpotRow } from "../types.js";
+import { readFile } from "node:fs/promises";
 
-export function readOrderSpotHistoryFile(filePath: string): OrderSpotRow[] {
+export async function readOrderSpotHistoryFile(
+  filePath: string
+): Promise<OrderSpotRow[]> {
   const resolvedPath = validateFilePath(filePath);
-  const content = readFileSync(resolvedPath, "utf-8");
+  const content = await readFile(resolvedPath, "utf-8");
   const lines = content
     .split("\n")
     .slice(1)

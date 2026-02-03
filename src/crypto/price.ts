@@ -1,5 +1,5 @@
-import { readFileSync, existsSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const CACHE_FILE = join(process.cwd(), "cache", "crypto-price-cache.json");
@@ -28,7 +28,7 @@ export async function getCryptoPrice(
 
 async function loadCache() {
   if (existsSync(CACHE_FILE)) {
-    memoryCache = JSON.parse(readFileSync(CACHE_FILE, "utf8"));
+    memoryCache = JSON.parse(await readFile(CACHE_FILE, "utf8"));
   }
 }
 
