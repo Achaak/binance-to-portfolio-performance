@@ -10,7 +10,7 @@ import { appendCsvRows } from "../csv/result.js";
 import { getCryptoPrice } from "../crypto/price.js";
 
 async function transformOrderSpotRowToCsvRow(
-  row: OrderSpotRow
+  row: OrderSpotRow,
 ): Promise<CsvRow[]> {
   const assets: {
     from: string;
@@ -56,19 +56,20 @@ async function transformOrderSpotRowToCsvRow(
         isin: "",
         wkn: "",
         symbol: assets.to,
-        securityName: securityName[0] ?? assets.to,
-        note: `Order No: ${row.orderNo}`,
+        securityName,
+        note: `Order spot No: ${row.orderNo}`,
       },
     ];
   } else if (eurAssets.includes(assets.from)) {
     const securityName = await getAssetName(assets.to);
     const amount = Number.parseFloat(row.orderAmount);
+    const value = Number.parseFloat(row.tradingTotal);
 
     return [
       {
         date: row.time,
         type,
-        value: row.tradingTotal.replace(".", ","),
+        value: value.toString().replace(".", ","),
         currency: "EUR",
         grossAmount: "",
         grossAmountInCurrency: "EUR",
@@ -79,8 +80,8 @@ async function transformOrderSpotRowToCsvRow(
         isin: "",
         wkn: "",
         symbol: assets.to,
-        securityName: securityName[0] ?? assets.to,
-        note: `Order No: ${row.orderNo}`,
+        securityName,
+        note: `Order spot No: ${row.orderNo}`,
       },
     ];
   } else if (usdAssets.includes(assets.to)) {
@@ -103,8 +104,8 @@ async function transformOrderSpotRowToCsvRow(
         isin: "",
         wkn: "",
         symbol: assets.from,
-        securityName: securityName[0] ?? assets.from,
-        note: `Order No: ${row.orderNo}`,
+        securityName,
+        note: `Order spot No: ${row.orderNo}`,
       },
     ];
   } else if (eurAssets.includes(assets.to)) {
@@ -127,8 +128,8 @@ async function transformOrderSpotRowToCsvRow(
         isin: "",
         wkn: "",
         symbol: assets.from,
-        securityName: securityName[0] ?? assets.from,
-        note: `Order No: ${row.orderNo}`,
+        securityName,
+        note: `Order spot No: ${row.orderNo}`,
       },
     ];
   } else {
@@ -166,7 +167,7 @@ async function transformOrderSpotRowToCsvRow(
         wkn: "",
         symbol: assets.from,
         securityName: securityNameFrom[0] ?? assets.from,
-        note: `Order No: ${row.orderNo} - Sale of the "from" currency`,
+        note: `Order spot No: ${row.orderNo} - Sale of the "from" currency`,
       },
 
       // Purchase of the "to" currency
@@ -185,20 +186,20 @@ async function transformOrderSpotRowToCsvRow(
         wkn: "",
         symbol: assets.to,
         securityName: securityNameTo[0] ?? assets.to,
-        note: `Order No: ${row.orderNo} - Purchase of the "to" currency`,
+        note: `Order spot No: ${row.orderNo} - Purchase of the "to" currency`,
       },
     ];
   }
 }
 
 async function readAndAppendOrderSpotHistoryFile(
-  filePath: string
+  filePath: string,
 ): Promise<void> {
   const orderRows = await readOrderSpotHistoryFile(filePath);
   const csvRows = await Promise.all(
     orderRows
       .filter((row) => row.status === "FILLED")
-      .map(transformOrderSpotRowToCsvRow)
+      .map(transformOrderSpotRowToCsvRow),
   ).then((arrays) => arrays.flat());
 
   appendCsvRows(csvRows);
@@ -210,7 +211,7 @@ export async function readOrderSpotHistoryFiles(): Promise<void> {
   }
 
   const files = readdirSync(config.csvOrderSpotHistoryDir).filter((f) =>
-    f.endsWith(".csv")
+    f.endsWith(".csv"),
   );
 
   if (files.length === 0) {
@@ -229,13 +230,13 @@ export async function readOrderSpotHistoryFiles(): Promise<void> {
     } catch (error) {
       console.error(
         `Failed to process file ${file}:`,
-        error instanceof Error ? error.message : "Unknown error"
+        error instanceof Error ? error.message : "Unknown error",
       );
       failedFiles++;
     }
   }
 
   console.log(
-    `Processing completed: ${processedFiles} files processed successfully, ${failedFiles} failures`
+    `Processing completed: ${processedFiles} files processed successfully, ${failedFiles} failures`,
   );
 }

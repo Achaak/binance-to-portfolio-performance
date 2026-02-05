@@ -70,13 +70,14 @@ export interface BuyCryptoRow {
 export type OrderFutureRowStatus = "FILLED" | "CANCELED" | "EXPIRED";
 export type OrderFutureRowPositionSide = "BOTH" | "LONG";
 export type OrderFutureRowType = "LIMIT" | "MARKET" | "STOP_MARKET" | "STOP";
+export type OrderFutureRowSide = "BUY" | "SELL";
 export interface OrderFutureRow {
   uid: string;
   time: Date;
   orderNo: string;
   symbol: string;
   type: OrderFutureRowType;
-  side: string;
+  side: OrderFutureRowSide;
   positionSide: OrderFutureRowPositionSide;
   price: string;
   averagePrice: string;

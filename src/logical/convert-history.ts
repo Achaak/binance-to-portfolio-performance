@@ -21,7 +21,6 @@ async function transformConvertRowToCsvRow(row: ConvertRow): Promise<CsvRow[]> {
   const usdAssets = config.usdAssets;
   const eurAssets = config.eurAssets;
 
-  // console.log("Transforming convert row:", row);
   if (
     (usdAssets.includes(assets.to) && eurAssets.includes(assets.from)) ||
     (eurAssets.includes(assets.to) && usdAssets.includes(assets.from)) ||
@@ -51,7 +50,7 @@ async function transformConvertRowToCsvRow(row: ConvertRow): Promise<CsvRow[]> {
         isin: "",
         wkn: "",
         symbol: assets.to,
-        securityName: securityName[0] ?? assets.to,
+        securityName,
         note: `Converted from ${assets.from} to ${assets.to}`,
       },
     ];
@@ -77,7 +76,7 @@ async function transformConvertRowToCsvRow(row: ConvertRow): Promise<CsvRow[]> {
         isin: "",
         wkn: "",
         symbol: assets.to,
-        securityName: securityName[0] ?? assets.to,
+        securityName,
         note: `Converted from ${assets.from} to ${assets.to}`,
       },
     ];
@@ -103,7 +102,7 @@ async function transformConvertRowToCsvRow(row: ConvertRow): Promise<CsvRow[]> {
         isin: "",
         wkn: "",
         symbol: assets.from,
-        securityName: securityName[0] ?? assets.from,
+        securityName,
         note: `Converted from ${assets.from} to ${assets.to}`,
       },
     ];
@@ -129,7 +128,7 @@ async function transformConvertRowToCsvRow(row: ConvertRow): Promise<CsvRow[]> {
         isin: "",
         wkn: "",
         symbol: assets.from,
-        securityName: securityName[0] ?? assets.from,
+        securityName,
         note: `Converted from ${assets.from} to ${assets.to}`,
       },
     ];
@@ -193,13 +192,13 @@ async function transformConvertRowToCsvRow(row: ConvertRow): Promise<CsvRow[]> {
 }
 
 async function readAndAppendConvertHistoryFile(
-  filePath: string
+  filePath: string,
 ): Promise<void> {
   const orderRows = await readConvertHistoryFile(filePath);
   const csvRows = await Promise.all(
     orderRows
       .filter((row) => row.status === "Successful")
-      .map(transformConvertRowToCsvRow)
+      .map(transformConvertRowToCsvRow),
   ).then((arrays) => arrays.flat());
 
   appendCsvRows(csvRows);
@@ -211,7 +210,7 @@ export async function readConvertHistoryFiles(): Promise<void> {
   }
 
   const files = readdirSync(config.csvConvertHistoryDir).filter((f) =>
-    f.endsWith(".csv")
+    f.endsWith(".csv"),
   );
 
   if (files.length === 0) {
@@ -230,13 +229,13 @@ export async function readConvertHistoryFiles(): Promise<void> {
     } catch (error) {
       console.error(
         `Failed to process file ${file}:`,
-        error instanceof Error ? error.message : "Unknown error"
+        error instanceof Error ? error.message : "Unknown error",
       );
       failedFiles++;
     }
   }
 
   console.log(
-    `Processing completed: ${processedFiles} files processed successfully, ${failedFiles} failures`
+    `Processing completed: ${processedFiles} files processed successfully, ${failedFiles} failures`,
   );
 }
