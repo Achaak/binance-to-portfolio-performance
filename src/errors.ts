@@ -6,9 +6,8 @@ export class FileNotFoundError extends Error {
 }
 
 export class InvalidCsvFormatError extends Error {
-  constructor(line: string, lineNumber?: number) {
-    const lineInfo = lineNumber ? ` (line ${lineNumber})` : "";
-    super(`Invalid CSV line format${lineInfo}: ${line.substring(0, 100)}`);
+  constructor(message: string, filePath: string, lineNumber?: number) {
+    super(`${filePath}${lineNumber ? `:${lineNumber}` : ""}: ${message}`);
     this.name = "InvalidCsvFormatError";
   }
 }

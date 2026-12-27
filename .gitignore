@@ -4,4 +4,5 @@ csv/**/*.csv
 !csv/**/example.csv
 !csv/default.example.csv
 result.csv
+result-*.csv
 .DS_Store

@@ -1,26 +1,14 @@
-export interface Config {
-  csvOrderSpotHistoryDir: string;
-  csvOrderFutureHistoryDir: string;
-  csvDepositFiatHistoryDir: string;
-  csvBuyCryptoHistoryDir: string;
-  csvConvertHistoryDir: string;
-  csvDefaultFilePath: string;
-  outputFile: string;
-  csvHeader: string[];
-  supportedFileExtensions: string[];
-  maxLogLength: number;
-  usdAssets: string[];
-  eurAssets: string[];
-}
-
-export const config: Config = {
+export const config = {
   csvOrderSpotHistoryDir: "./csv/order-spot-history",
   csvOrderFutureHistoryDir: "./csv/order-future-history",
   csvDepositFiatHistoryDir: "./csv/deposit-fiat-history",
   csvBuyCryptoHistoryDir: "./csv/buy-crypto-history",
   csvConvertHistoryDir: "./csv/convert-history",
+  csvTransactionHistoryDir: "./csv/transaction-history",
   csvDefaultFilePath: "./csv/default.csv",
-  outputFile: "./result.csv",
+  // Portfolio Performance imports these two kinds of transactions separately.
+  portfolioOutputFile: "./result-portfolio.csv",
+  accountOutputFile: "./result-account.csv",
   csvHeader: [
     "Date",
     "Type",
@@ -38,8 +26,6 @@ export const config: Config = {
     "Nom du titre",
     "Note",
   ],
-  supportedFileExtensions: [".csv"],
-  maxLogLength: 100,
   usdAssets: ["USDT", "USDC", "BUSD"],
   eurAssets: ["EUR"],
 };

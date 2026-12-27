@@ -1,9 +1,21 @@
+export const PORTFOLIO_TYPES = [
+  "Achat",
+  "Vente",
+  "Distribution (Entrante)",
+  "Distribution (Sortante)",
+] as const;
+export const ACCOUNT_TYPES = [
+  "Dépôt",
+  "Retrait",
+  "Intérêts",
+  "Frais d'Intérêts",
+  "Frais",
+] as const;
+
 export type CsvRowType =
-  | "Achat"
-  | "Vente"
-  | "Dépôt"
-  | "Distribution (Entrante)"
-  | "Distribution (Sortante)";
+  | (typeof PORTFOLIO_TYPES)[number]
+  | (typeof ACCOUNT_TYPES)[number];
+
 export interface CsvRow {
   date: Date;
   type: CsvRowType;
@@ -22,90 +34,61 @@ export interface CsvRow {
   note: string;
 }
 
-export type OrderSpotRowSide = "BUY" | "SELL";
-export type OrderSpotRowType = "Limit" | "Market" | "Stop-Limit";
-export type OrderSpotRowStatus = "FILLED" | "CANCELED" | "NEW";
+export type Side = "BUY" | "SELL";
+
+export interface Amount {
+  value: number;
+  asset: string;
+}
 
 export interface OrderSpotRow {
   date: Date;
   orderNo: string;
-  pair: string;
-  type: OrderSpotRowType;
-  side: OrderSpotRowSide;
-  orderPrice: string;
-  orderAmount: string;
-  time: Date;
-  executed: string;
-  averagePrice: string;
-  tradingTotal: string;
-  status: OrderSpotRowStatus;
+  side: Side;
+  executed: Amount;
+  total: Amount;
 }
 
-export type DepositFiatRowStatus =
-  | "Successful"
-  | "Pending"
-  | "Failed"
-  | "Expired";
-export interface DepositFiatRow {
-  date: Date;
-  method: string;
-  depositAmount: string;
-  receiveAmount: string;
-  fee: string;
-  status: DepositFiatRowStatus;
-  transactionId: string;
-}
-
-export type BuyCryptoRowStatus = "Successful" | "Pending" | "Failed";
-export interface BuyCryptoRow {
-  date: Date;
-  method: string;
-  spendAmount: string;
-  receiveAmount: string;
-  fee: string;
-  status: BuyCryptoRowStatus;
-  transactionId: string;
-}
-
-export type OrderFutureRowStatus = "FILLED" | "CANCELED" | "EXPIRED";
-export type OrderFutureRowPositionSide = "BOTH" | "LONG";
-export type OrderFutureRowType = "LIMIT" | "MARKET" | "STOP_MARKET" | "STOP";
-export type OrderFutureRowSide = "BUY" | "SELL";
 export interface OrderFutureRow {
-  uid: string;
-  time: Date;
+  date: Date;
   orderNo: string;
   symbol: string;
-  type: OrderFutureRowType;
-  side: OrderFutureRowSide;
-  positionSide: OrderFutureRowPositionSide;
-  price: string;
-  averagePrice: string;
-  amount: string;
-  executedAmount: string;
-  executedQuoteAmount: string;
-  stopPrice: string;
-  status: OrderFutureRowStatus;
-  clientOrderId: string;
-  timeInForce: string;
-  activatePrice: string;
-  priceRate: string;
-  workingType: string;
-  priceProtect: string;
-  updateTime: Date;
+  side: Side;
+  positionSide: string;
+  averagePrice: number;
+  executedAmount: number;
 }
 
-export type ConvertRowType = "Instant";
-export type ConvertRowStatus = "Successful";
 export interface ConvertRow {
   date: Date;
-  wallet: string;
-  pair: string;
-  type: ConvertRowType;
-  sell: string;
-  buy: string;
-  price: string;
-  inversePrice: string;
-  dateUpdated: Date;
-  status: ConvertRowStatus;
+  sell: Amount;
+  buy: Amount;
+}
+
+/** One line of the complete transaction history. */
+export interface LedgerRow {
+  date: Date;
+  account: string;
+  operation: string;
+  asset: string;
+  /** Signed amount. */
+  change: number;
+}
+
+/** Card/bank deposit, or a card purchase of a stablecoin. */
+export interface FiatRow {
+  date: Date;
+  /** Net of fees. */
+  value: number;
+  transactionId: string;
+}
+
+/** Market data needed to value trades in EUR. */
+export interface Market {
+  usdEurRate(date: Date): Promise<number>;
+  /**
+   * USD price of an asset at that moment, or null when unknown. With
+   * `maxDelay` (ms), falls back to its first price within that delay.
+   */
+  usdPrice(asset: string, date: Date, maxDelay?: number): Promise<number | null>;
 }

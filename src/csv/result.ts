@@ -1,38 +1,17 @@
-import { writeFileSync, existsSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
-import { sanitizeForLog, escapeCsvField } from "../utils.js";
+import { writeFile } from "node:fs/promises";
 import { config } from "../config.js";
-import type { CsvRow } from "../types.js";
+import { ACCOUNT_TYPES, type CsvRow } from "../types.js";
+import { escapeCsvField } from "../utils.js";
 
-function formatDate(date: Date): string {
-  const pad = (n: number): string => n.toString().padStart(2, "0");
+const isAccountRow = (row: CsvRow): boolean =>
+  (ACCOUNT_TYPES as readonly string[]).includes(row.type);
 
-  return (
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-      date.getDate()
-    )} ` +
-    `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(
-      date.getSeconds()
-    )}`
-  );
-}
-
-export async function generateCsvHeader(): Promise<void> {
-  const header = config.csvHeader.join(",");
-  await writeFile(config.outputFile, header + "\n");
-  console.log(`Created empty CSV file ${config.outputFile}`);
-}
-
-export async function appendCsvRows(rows: CsvRow[]) {
-  try {
-    let existingContent = "";
-    if (existsSync(config.outputFile)) {
-      existingContent = await readFile(config.outputFile, "utf-8");
-    }
-
-    const csvRows = rows.map((row) => {
-      const fields = [
-        formatDate(row.date),
+export function toCsv(rows: CsvRow[]): string {
+  const lines = rows
+    .toSorted((a, b) => a.date.getTime() - b.date.getTime())
+    .map((row) =>
+      [
+        row.date.toISOString().slice(0, 19).replace("T", " "), // UTC
         row.type,
         row.value,
         row.currency,
@@ -47,23 +26,20 @@ export async function appendCsvRows(rows: CsvRow[]) {
         row.symbol,
         row.securityName,
         row.note,
-      ];
-      return fields.map(escapeCsvField).join(",");
-    });
+      ]
+        .map(escapeCsvField)
+        .join(","),
+    );
+  return [config.csvHeader.join(","), ...lines].join("\n") + "\n";
+}
 
-    const newContent =
-      existingContent.trimEnd() + "\n" + csvRows.join("\n") + "\n";
-    writeFileSync(config.outputFile, newContent);
-    console.log(
-      `Added ${sanitizeForLog(
-        rows.length.toString()
-      )} rows to file ${sanitizeForLog(config.outputFile)}`
-    );
-  } catch (error) {
-    console.error(
-      "Error adding CSV rows:",
-      error instanceof Error ? error.message : "Unknown error"
-    );
-    throw error;
+export async function writeResults(rows: CsvRow[]): Promise<void> {
+  const outputs = [
+    [config.portfolioOutputFile, rows.filter((row) => !isAccountRow(row))],
+    [config.accountOutputFile, rows.filter(isAccountRow)],
+  ] as const;
+  for (const [file, fileRows] of outputs) {
+    await writeFile(file, toCsv(fileRows));
+    console.log(`Wrote ${fileRows.length} rows to ${file}`);
   }
 }

@@ -1,61 +1,27 @@
-import { existsSync } from "node:fs";
-import { cleanCsvDateField, cleanCsvField, parseCsvLine } from "../utils.js";
-import { InvalidCsvFormatError } from "../errors.js";
-import type { CsvRow } from "../types.js";
-import { getDefaultRowType } from "../validation/default.js";
-import { readFile } from "node:fs/promises";
+import { ACCOUNT_TYPES, PORTFOLIO_TYPES, type CsvRow } from "../types.js";
+import { oneOf } from "../utils.js";
+import { parseCsv } from "./read.js";
 
-export async function readDefaultFile(filePath: string): Promise<CsvRow[]> {
-  if (!existsSync(filePath)) {
-    return [];
-  }
-
-  const content = await readFile(filePath, "utf-8");
-  const lines = content
-    .split("\n")
-    .slice(1)
-    .filter((line) => line.trim() && !line.startsWith('"Date(UTC)"'));
-
-  return lines.map((line, index) => {
-    const parts = parseCsvLine(line);
-    if (parts.length < 7) {
-      throw new InvalidCsvFormatError(line, index + 2);
-    }
-
-    const [
-      date,
-      type,
-      value,
-      currency,
-      grossAmount,
-      grossAmountInCurrency,
-      exchangeRate,
-      fees,
-      taxes,
-      shares,
-      isin,
-      wkn,
-      symbol,
-      securityName,
-      note,
-    ] = parts;
-
-    return {
-      date: cleanCsvDateField(date),
-      type: getDefaultRowType(type),
-      value: cleanCsvField(value),
-      currency: cleanCsvField(currency),
-      grossAmount: cleanCsvField(grossAmount),
-      grossAmountInCurrency: cleanCsvField(grossAmountInCurrency),
-      exchangeRate: cleanCsvField(exchangeRate),
-      fees: cleanCsvField(fees),
-      taxes: cleanCsvField(taxes),
-      shares: cleanCsvField(shares),
-      isin: cleanCsvField(isin),
-      wkn: cleanCsvField(wkn),
-      symbol: cleanCsvField(symbol),
-      securityName: cleanCsvField(securityName),
-      note: cleanCsvField(note),
-    };
-  });
-}
+/** Manual entries, already in the output format. */
+export const parseDefault = (content: string, filePath: string) =>
+  parseCsv<CsvRow>(content, filePath, (record) => ({
+    date: record.date("Date"),
+    type: oneOf(
+      record.get("Type"),
+      [...PORTFOLIO_TYPES, ...ACCOUNT_TYPES],
+      "transaction type",
+    ),
+    value: record.get("Valeur"),
+    currency: record.get("Devise de l'opération"),
+    grossAmount: record.get("Montant brut"),
+    grossAmountInCurrency: record.get("Montant brut en devise"),
+    exchangeRate: record.get("Taux de change"),
+    fees: record.get("Frais"),
+    taxes: record.get("Impôts / Taxes"),
+    shares: record.get("Parts"),
+    isin: record.get("ISIN"),
+    wkn: record.get("WKN"),
+    symbol: record.get("Symbole boursier"),
+    securityName: record.get("Nom du titre"),
+    note: record.get("Note"),
+  }));

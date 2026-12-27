@@ -1,237 +1,105 @@
-import { readdirSync, existsSync } from "node:fs";
-import { join } from "node:path";
-import { FileNotFoundError } from "../errors.js";
-import type { CsvRow, OrderFutureRow } from "../types.js";
-import { getAssetName, getAssetsBySymbol } from "../crypto/info.js";
-import { getUsdEurRate } from "../usd-eur.js";
 import { config } from "../config.js";
-import { readOrderFutureHistoryFile } from "../csv/order-future-history.js";
-import { appendCsvRows } from "../csv/result.js";
-import { getCryptoPrice } from "../crypto/price.js";
+import type { CsvRow, Market, OrderFutureRow } from "../types.js";
+import { accountRow } from "./account.js";
 
-async function transformOrderFutureRowToCsvRow(
-  row: OrderFutureRow,
-): Promise<CsvRow[]> {
-  const assets = await getAssetsBySymbol(row.symbol);
-
-  const exchangeRate = await getUsdEurRate(row.time);
-  const type = row.side === "BUY" ? "Achat" : "Vente";
-
-  const usdAssets = config.usdAssets;
-  const eurAssets = config.eurAssets;
-
-  if (
-    (usdAssets.includes(assets.to) && eurAssets.includes(assets.from)) ||
-    (eurAssets.includes(assets.to) && usdAssets.includes(assets.from)) ||
-    (usdAssets.includes(assets.to) && usdAssets.includes(assets.from)) ||
-    (eurAssets.includes(assets.to) && eurAssets.includes(assets.from))
-  ) {
-    return [];
-  } else if (usdAssets.includes(assets.from)) {
-    const securityName = await getAssetName(assets.to);
-    const valueInEur =
-      Number.parseFloat(row.averagePrice) *
-      exchangeRate *
-      (type === "Achat" ? 1 : -1);
-    const amount = Number.parseFloat(row.executedAmount);
-
-    return [
-      {
-        date: row.time,
-        type,
-        value: valueInEur.toString().replace(".", ","),
-        currency: "EUR",
-        grossAmount: "",
-        grossAmountInCurrency: "USD",
-        exchangeRate: exchangeRate.toString().replace(".", ","),
-        fees: "0",
-        taxes: "0",
-        shares: amount.toString().replace(".", ","),
-        isin: "",
-        wkn: "",
-        symbol: assets.to,
-        securityName,
-        note: `Order future No: ${row.orderNo}`,
-      },
-    ];
-  } else if (eurAssets.includes(assets.from)) {
-    const securityName = await getAssetName(assets.to);
-    const amount = Number.parseFloat(row.executedAmount);
-    const value = Number.parseFloat(row.averagePrice);
-
-    return [
-      {
-        date: row.time,
-        type,
-        value: value.toString().replace(".", ","),
-        currency: "EUR",
-        grossAmount: "",
-        grossAmountInCurrency: "EUR",
-        exchangeRate: "1",
-        fees: "0",
-        taxes: "0",
-        shares: amount.toString().replace(".", ","),
-        isin: "",
-        wkn: "",
-        symbol: assets.to,
-        securityName,
-        note: `Order future No: ${row.orderNo}`,
-      },
-    ];
-  } else if (usdAssets.includes(assets.to)) {
-    const securityName = await getAssetName(assets.from);
-    const valueInEur =
-      Number.parseFloat(row.executedAmount) * exchangeRate * -1;
-    const amount = Number.parseFloat(row.averagePrice);
-
-    return [
-      {
-        date: row.time,
-        type,
-        value: valueInEur.toString().replace(".", ","),
-        currency: "EUR",
-        grossAmount: "",
-        grossAmountInCurrency: "USD",
-        exchangeRate: exchangeRate.toString().replace(".", ","),
-        fees: "0",
-        taxes: "0",
-        shares: amount.toString().replace(".", ","),
-        isin: "",
-        wkn: "",
-        symbol: assets.from,
-        securityName,
-        note: `Order future No: ${row.orderNo}`,
-      },
-    ];
-  } else if (eurAssets.includes(assets.to)) {
-    const securityName = await getAssetName(assets.from);
-    const valueInEur = Number.parseFloat(row.executedAmount) * -1;
-    const amount = Number.parseFloat(row.averagePrice);
-
-    return [
-      {
-        date: row.time,
-        type,
-        value: valueInEur.toString().replace(".", ","),
-        currency: "EUR",
-        grossAmount: "",
-        grossAmountInCurrency: "USD",
-        exchangeRate: exchangeRate.toString().replace(".", ","),
-        fees: "0",
-        taxes: "0",
-        shares: amount.toString().replace(".", ","),
-        isin: "",
-        wkn: "",
-        symbol: assets.from,
-        securityName,
-        note: `Order future No: ${row.orderNo}`,
-      },
-    ];
-  } else {
-    const securityNameFrom = await getAssetName(assets.from);
-    const securityNameTo = await getAssetName(assets.to);
-
-    const fromPrice = (await getCryptoPrice(assets.from, row.time)) ?? 0;
-    const toPrice = (await getCryptoPrice(assets.to, row.time)) ?? 0;
-
-    const fromAmount = Number.parseFloat(row.averagePrice);
-    const toAmount = Number.parseFloat(row.executedAmount);
-
-    const fromPriceTotal = fromPrice * fromAmount;
-    const toPriceTotal = toPrice * toAmount;
-
-    const fromValueInEur =
-      fromPriceTotal * exchangeRate * (type === "Achat" ? 1 : -1);
-    const toValueInEur =
-      toPriceTotal * exchangeRate * (type === "Achat" ? 1 : -1);
-
-    // Sale of the "from" currency
-    return [
-      {
-        date: row.time,
-        type: "Vente",
-        value: fromValueInEur.toString().replace(".", ","),
-        currency: "EUR",
-        grossAmount: "",
-        grossAmountInCurrency: "USD",
-        exchangeRate: exchangeRate.toString().replace(".", ","),
-        fees: "0",
-        taxes: "0",
-        shares: fromAmount.toString().replace(".", ","),
-        isin: "",
-        wkn: "",
-        symbol: assets.from,
-        securityName: securityNameFrom[0] ?? assets.from,
-        note: `Order future No: ${row.orderNo} - Sale of the "from" currency`,
-      },
-
-      // Purchase of the "to" currency
-      {
-        date: row.time,
-        type: "Achat",
-        value: toValueInEur.toString().replace(".", ","),
-        currency: "EUR",
-        grossAmount: "",
-        grossAmountInCurrency: "USD",
-        exchangeRate: exchangeRate.toString().replace(".", ","),
-        fees: "0",
-        taxes: "0",
-        shares: toAmount.toString().replace(".", ","),
-        isin: "",
-        wkn: "",
-        symbol: assets.to,
-        securityName: securityNameTo[0] ?? assets.to,
-        note: `Order future No: ${row.orderNo} - Purchase of the "to" currency`,
-      },
-    ];
-  }
+export interface RealizedPnl {
+  date: Date;
+  symbol: string;
+  orderNo: string;
+  direction: "LONG" | "SHORT";
+  /** In the quote asset, before trading and funding fees. */
+  pnl: number;
 }
 
-async function readAndAppendOrderFutureHistoryFile(
-  filePath: string,
-): Promise<void> {
-  const orderRows = await readOrderFutureHistoryFile(filePath);
-  const csvRows = await Promise.all(
-    orderRows
-      .filter((row) => row.status === "FILLED")
-      .map(transformOrderFutureRowToCsvRow),
-  ).then((arrays) => arrays.flat());
+const EPSILON = 1e-9;
 
-  appendCsvRows(csvRows);
-}
+/**
+ * Futures are contracts, not holdings: only the profit or loss realized when a
+ * position is reduced matters. Positions are tracked at their average price.
+ */
+export function computeRealizedPnl(orders: OrderFutureRow[]): {
+  realized: RealizedPnl[];
+  openPositions: string[];
+} {
+  // Signed quantity: positive when long, negative when short.
+  const positions = new Map<string, { quantity: number; price: number }>();
+  const realized: RealizedPnl[] = [];
 
-export async function readOrderFutureHistoryFiles(): Promise<void> {
-  if (!existsSync(config.csvOrderFutureHistoryDir)) {
-    throw new FileNotFoundError(config.csvOrderFutureHistoryDir);
-  }
+  const sorted = orders.toSorted((a, b) => a.date.getTime() - b.date.getTime());
+  for (const order of sorted) {
+    const key = `${order.symbol} ${order.positionSide}`;
+    const position = positions.get(key) ?? { quantity: 0, price: 0 };
+    positions.set(key, position);
 
-  const files = readdirSync(config.csvOrderFutureHistoryDir).filter((f) =>
-    f.endsWith(".csv"),
-  );
+    const change = order.executedAmount * (order.side === "BUY" ? 1 : -1);
+    const isReducing = position.quantity * change < 0;
 
-  if (files.length === 0) {
-    console.warn(`No CSV files found in ${config.csvOrderFutureHistoryDir}`);
-    return;
-  }
+    if (isReducing) {
+      const direction = Math.sign(position.quantity);
+      const closed = Math.min(Math.abs(change), Math.abs(position.quantity));
+      realized.push({
+        date: order.date,
+        symbol: order.symbol,
+        orderNo: order.orderNo,
+        direction: direction > 0 ? "LONG" : "SHORT",
+        pnl: closed * (order.averagePrice - position.price) * direction,
+      });
+      if (Math.abs(change) > Math.abs(position.quantity) + EPSILON) {
+        position.price = order.averagePrice; // Reversed: the rest is a new position
+      }
+    } else {
+      const previous = Math.abs(position.quantity);
+      const added = Math.abs(change);
+      position.price =
+        (position.price * previous + order.averagePrice * added) /
+        (previous + added);
+    }
 
-  let processedFiles = 0;
-  let failedFiles = 0;
-
-  for (const file of files) {
-    const filePath = join(config.csvOrderFutureHistoryDir, file);
-    try {
-      await readAndAppendOrderFutureHistoryFile(filePath);
-      processedFiles++;
-    } catch (error) {
-      console.error(
-        `Failed to process file ${file}:`,
-        error instanceof Error ? error.message : "Unknown error",
-      );
-      failedFiles++;
+    position.quantity += change;
+    if (Math.abs(position.quantity) < EPSILON) {
+      position.quantity = 0;
     }
   }
 
-  console.log(
-    `Processing completed: ${processedFiles} files processed successfully, ${failedFiles} failures`,
-  );
+  return {
+    realized,
+    openPositions: [...positions]
+      .filter(([, position]) => position.quantity !== 0)
+      .map(([key]) => key),
+  };
+}
+
+export async function orderFuturesToCsvRows(
+  orders: OrderFutureRow[],
+  market: Market,
+): Promise<CsvRow[]> {
+  const { realized, openPositions } = computeRealizedPnl(orders);
+  if (openPositions.length > 0) {
+    console.warn(
+      `Futures positions still open, or missing exports: ${openPositions.join(", ")}`,
+    );
+  }
+
+  const rows: CsvRow[] = [];
+  for (const { date, symbol, orderNo, direction, pnl } of realized) {
+    // Delivery contracts look like "BTCUSDT_210625".
+    const pair = symbol.split("_")[0]!;
+    if (!config.usdAssets.some((asset) => pair.endsWith(asset))) {
+      throw new Error(`Unsupported futures contract: ${symbol}`);
+    }
+
+    const pnlInEur = pnl * (await market.usdEurRate(date));
+    if (Math.abs(pnlInEur) < 0.005) {
+      continue; // Portfolio Performance rejects zero amounts
+    }
+    rows.push(
+      accountRow(
+        date,
+        pnlInEur > 0 ? "Intérêts" : "Frais d'Intérêts",
+        Math.abs(pnlInEur),
+        `Futures ${symbol} ${direction} - Order future No: ${orderNo}`,
+      ),
+    );
+  }
+  return rows;
 }

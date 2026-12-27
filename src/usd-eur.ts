@@ -9,10 +9,10 @@ type ExchangeRateData = {
 
 const CACHE_FILE = join(process.cwd(), "cache", "usd-eur-cache.json");
 
-let memoryCache: Record<string, number> = {};
+let memoryCache: Record<string, number> | null = null;
 
 export async function getUsdEurRate(date: Date): Promise<number> {
-  await loadCache();
+  memoryCache ??= await loadCache();
 
   const dateKey = date.toISOString().substring(0, 10);
   if (memoryCache[dateKey]) {
@@ -26,10 +26,10 @@ export async function getUsdEurRate(date: Date): Promise<number> {
   return rate;
 }
 
-async function loadCache() {
-  if (existsSync(CACHE_FILE)) {
-    memoryCache = JSON.parse(await readFile(CACHE_FILE, "utf8"));
-  }
+async function loadCache(): Promise<Record<string, number>> {
+  return existsSync(CACHE_FILE)
+    ? JSON.parse(await readFile(CACHE_FILE, "utf8"))
+    : {};
 }
 
 async function saveCache() {
@@ -47,6 +47,6 @@ async function fetchUsdEurRate(date: string): Promise<number> {
     );
   }
 
-  const data: ExchangeRateData = await res.json();
+  const data = (await res.json()) as ExchangeRateData;
   return data.rates.EUR;
 }
